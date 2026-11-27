@@ -1103,6 +1103,23 @@ button.menu-card { cursor: pointer; font: inherit; color: inherit; }
 .menu-buy:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(80, 35, 20, 0.35); }
 .menu-buy svg { width: 14px; height: 14px; }
 
+.menu-nolink {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: var(--cream);
+  border: 2px dashed var(--line-strong);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  line-height: 1.2;
+}
+
 .card-tools {
   position: absolute;
   top: 7px;

@@ -14,6 +14,9 @@
   var lastPath = null;
   var currentState = null;
   var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Supabase-функция требует непустой URL. Служебный адрес хранится вместо пустой
+  // ссылки, а интерфейс показывает «Ссылка не указана» и не рисует «Купить».
+  var NO_LINK_URL = 'https://no-link.invalid/';
 
   /* ------------------------------------------------------------ utils */
 
@@ -712,11 +715,14 @@
     var photo = item.photo
       ? '<img src="' + esc(item.photo) + '" alt="" loading="lazy">'
       : icons.gift;
+    var hasLink = item.url && item.url !== NO_LINK_URL;
+    var buy = hasLink
+      ? '<a class="menu-buy" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">' + icons.arrow + 'Купить</a>'
+      : '<span class="menu-nolink">Ссылка не указана</span>';
     return '<article class="menu-card">' +
       '<div class="menu-photo ' + (item.photo ? '' : 'empty') + '">' + photo + tools +
         '<span class="price-tag">' + esc(money(item.price)) + '</span></div>' +
-      '<div class="menu-body"><h3 class="menu-name">' + esc(item.title) + '</h3>' +
-        '<a class="menu-buy" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">' + icons.arrow + 'Купить</a>' +
+      '<div class="menu-body"><h3 class="menu-name">' + esc(item.title) + '</h3>' + buy +
       '</div></article>';
   }
 
@@ -795,12 +801,12 @@
       body:
         '<form id="item-form" novalidate>' +
           '<div class="form-alert" role="alert"></div>' +
-          '<div class="field"><label class="label" for="i-url">Ссылка, где купить</label>' +
+          '<div class="field"><label class="label" for="i-url">Ссылка, где купить <span class="opt">необязательно</span></label>' +
             '<div class="input-action">' +
-              '<input id="i-url" class="input" type="url" inputmode="url" placeholder="https://..." autocomplete="off" value="' + esc(item ? item.url : '') + '" required>' +
+              '<input id="i-url" class="input" type="url" inputmode="url" placeholder="https://… (можно оставить пустым)" autocomplete="off" value="' + esc(item && item.url !== NO_LINK_URL ? item.url : '') + '">' +
               '<button type="button" class="btn btn-orange btn-sm" data-autofill>' + icons.flame + 'Заполнить</button>' +
             '</div>' +
-            '<span class="hint">Вставьте ссылку на товар — попробуем подтянуть название и фото.</span>' +
+            '<span class="hint">Ссылка нужна только для кнопки «Купить» и автозаполнения. Поле можно оставить пустым.</span>' +
           '</div>' +
           '<div class="field" style="margin-top:12px"><label class="label" for="i-title">Название</label>' +
             '<input id="i-title" class="input" maxlength="80" placeholder="Что хочется получить?" value="' + esc(item ? item.title : '') + '" required></div>' +
@@ -903,8 +909,8 @@
           var title = titleInput.value.trim();
           var price = priceInput.value.trim();
 
-          if (!/^https?:\/\//i.test(url)) {
-            showFormError(form, 'Добавьте ссылку, где купить: она начинается с http:// или https://');
+          if (url && !/^https?:\/\//i.test(url)) {
+            showFormError(form, 'Ссылка должна начинаться с http:// или https://. Оставьте поле пустым, если ссылки нет.');
             markBad(urlInput);
             urlInput.focus();
             return;
@@ -922,7 +928,12 @@
             return;
           }
 
-          var payload = { title: title, price: Number(price), url: url, photo: photo || null };
+          var payload = {
+            title: title,
+            price: Number(price),
+            url: url || (SANTA_CONFIG.apiBase ? NO_LINK_URL : ''),
+            photo: photo || null
+          };
           Ui.setBusy(saveBtn, true, 'Сохраняем…');
           try {
             if (isEdit) await Api.editItem(token, item.id, payload);
