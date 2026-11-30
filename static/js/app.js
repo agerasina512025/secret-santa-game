@@ -184,7 +184,7 @@
       '<main class="shell">' +
         '<section class="hero">' +
           '<div class="hero-copy">' +
-            '<div class="eyebrow"><span class="dot"></span>Игра для своих · 3–16 человек</div>' +
+            '<div class="eyebrow"><span class="dot"></span>Игра для своих · 3–50 человек</div>' +
             '<h1>Тайный Санта<span class="accent">по-королевски</span></h1>' +
             '<p class="hero-sub">Соберите меню желаний, бросьте жребий и обменивайтесь подарками. Без регистрации по почте, без лишней суеты — и с анонимным чатом для подсказок.</p>' +
             '<div class="hero-facts">' +
