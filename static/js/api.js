@@ -86,6 +86,13 @@
     draw: function (token) {
       return request('/api/games/' + encodeURIComponent(token) + '/draw', { method: 'POST', body: {}, game: token });
     },
+    savePairs: function (token, assignments) {
+      return request('/api/games/' + encodeURIComponent(token) + '/pairs', {
+        method: 'PUT',
+        body: { assignments: assignments },
+        game: token
+      });
+    },
     order: function (token) {
       return request('/api/games/' + encodeURIComponent(token) + '/order', { game: token });
     },

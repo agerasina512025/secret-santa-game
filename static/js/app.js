@@ -80,7 +80,15 @@
     return '<div class="avatar ' + (cls || '') + '">' + esc(Ui.initials(name)) + '</div>';
   }
 
-  function bottomNav(token, active, unread) {
+  function bottomNav(token, active, unread, opts) {
+    opts = opts || {};
+    if (opts.organizerOnly) {
+      return '<nav class="bottom-nav" aria-label="Разделы игры"><div class="nav-inner">' +
+        '<a class="nav-item ' + (active === 'home' ? 'active' : '') + '" href="#/g/' + esc(token) + '">' + icons.home + '<span>Главная</span></a>' +
+        '<button class="nav-item" type="button" data-scroll-pairs>' + icons.mask + '<span>Пары</span></button>' +
+        '<button class="nav-item" type="button" data-scroll-players>' + icons.user + '<span>Участники</span></button>' +
+        '</div></nav>';
+    }
     var badge = unread ? '<span class="nav-badge">' + (unread > 9 ? '9+' : unread) + '</span>' : '';
     return '<nav class="bottom-nav" aria-label="Разделы игры"><div class="nav-inner">' +
       '<a class="nav-item ' + (active === 'home' ? 'active' : '') + '" href="#/g/' + esc(token) + '">' + icons.home + '<span>Главная</span></a>' +
@@ -89,10 +97,12 @@
       '</div></nav>';
   }
 
-  function gameChips(game) {
+  function gameChips(game, showCount) {
     var html = '<span class="chip">' + icons.calendar + esc(Ui.fmtDate(game.exchange_date)) + '</span>';
     if (game.budget) html += '<span class="chip">' + icons.wallet + 'до ' + esc(money(game.budget)) + '</span>';
-    html += '<span class="chip">' + icons.user + game.count + ' из ' + game.limit + '</span>';
+    if (showCount && game.count !== null && game.count !== undefined) {
+      html += '<span class="chip">' + icons.user + game.count + ' из ' + game.limit + '</span>';
+    }
     return html;
   }
 
@@ -219,6 +229,15 @@
                 '<span class="hint">Рекомендуемая сумма, ₽</span></div>' +
               '<div class="field full"><label class="label" for="c-name">Ваше имя</label>' +
                 '<input id="c-name" name="name" class="input" maxlength="30" placeholder="Как вас зовут?" autocomplete="nickname" required></div>' +
+              '<div class="field full"><label class="label">Ваша роль</label>' +
+                '<div class="role-grid">' +
+                  '<label class="role-card"><input type="radio" name="role" value="player" checked>' +
+                    '<span class="role-body"><b>Играю тоже</b><span>Получу подарок и буду дарить.</span></span></label>' +
+                  '<label class="role-card"><input type="radio" name="role" value="organizer">' +
+                    '<span class="role-body"><b>Только организатор</b><span>Управляю игрой, в обмене не участвую.</span></span></label>' +
+                '</div>' +
+                '<span class="hint">Имя и PIN нужны для входа и управления. Участники не увидят ни ваш профиль, ни список друг друга.</span>' +
+              '</div>' +
               '<div class="field"><label class="label" for="c-pin">PIN из 4 цифр</label>' +
                 '<input id="c-pin" name="pin" class="input pin" type="password" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="new-password" placeholder="••••" required>' +
                 '<span class="hint">По нему вы войдёте с другого устройства.</span></div>' +
@@ -333,6 +352,8 @@
       var name = form.querySelector('#c-name').value.trim();
       var pin = form.querySelector('#c-pin').value.trim();
       var pin2 = form.querySelector('#c-pin2').value.trim();
+      var roleInput = form.querySelector('input[name="role"]:checked');
+      var isPlayer = !roleInput || roleInput.value === 'player';
 
       if (!title) { showFormError(form, 'Дайте игре название.'); markBad(form.querySelector('#c-title')); focusBad(form); return; }
       if (!date) { showFormError(form, 'Выберите дату обмена.'); markBad(form.querySelector('#c-date')); focusBad(form); return; }
@@ -354,7 +375,8 @@
           exchange_date: date,
           budget: budget ? Number(budget) : null,
           name: name,
-          pin: pin
+          pin: pin,
+          is_player: isPlayer
         });
         Api.setToken(res.token, res.session);
         toast('Игра создана. Ссылка готова!', 'success');
@@ -403,14 +425,9 @@
     var seatNote = '';
     if (game.drawn) {
       seatNote = '<div class="join-banner">Жребий уже брошен — новые участники не добавляются. Войти могут только те, кто зарегистрировался раньше.</div>';
-    } else if (game.seats_left <= 0) {
-      seatNote = '<div class="join-banner">Все места заняты — в игре уже ' + game.limit + ' человек.</div>';
+    } else if (game.full) {
+      seatNote = '<div class="join-banner">Все места заняты.</div>';
     }
-
-    var nameChips = game.participants.map(function (name) {
-      return '<button type="button" class="name-chip" data-name="' + esc(name) + '">' +
-        esc(name) + '<span class="mini">в игре</span></button>';
-    }).join('');
 
     root.innerHTML = topbarLanding() +
       '<main class="shell join-shell"><div class="join-card">' +
@@ -420,23 +437,20 @@
           '<div class="chips">' +
             '<span class="chip">' + icons.calendar + esc(Ui.fmtDate(game.exchange_date)) + '</span>' +
             (game.budget ? '<span class="chip">' + icons.wallet + 'до ' + esc(money(game.budget)) + '</span>' : '') +
-            '<span class="chip">' + icons.user + game.count + ' из ' + game.limit + '</span>' +
           '</div>' +
         '</div>' +
         '<div class="panel">' +
           '<h2 class="join-title">Зайти в игру</h2>' +
-          '<p class="join-sub">Введите имя и PIN из 4 цифр. Если вы уже в игре — выберите своё имя из списка.</p>' +
+          '<p class="join-sub">Введите имя и PIN из 4 цифр. Если вы уже в игре — введите то же имя. Список участников и их количество видит только организатор.</p>' +
           seatNote +
           '<form id="join-form" novalidate>' +
             '<div class="form-alert" role="alert"></div>' +
             '<div class="field"><label class="label" for="j-name">Ваше имя</label>' +
-              '<input id="j-name" class="input" maxlength="30" placeholder="Как вас зовут?" autocomplete="nickname" list="join-names" required>' +
-              '<datalist id="join-names">' + game.participants.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+              '<input id="j-name" class="input" maxlength="30" placeholder="Как вас зовут?" autocomplete="nickname" required>' +
             '</div>' +
-            (nameChips ? '<div class="name-chips" aria-label="Уже в игре">' + nameChips + '</div>' : '') +
             '<div class="field" style="margin-top:12px"><label class="label" for="j-pin">PIN из 4 цифр</label>' +
               '<input id="j-pin" class="input pin" type="password" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="current-password" placeholder="••••" required>' +
-              '<span class="hint" id="join-hint">Новое имя — вы присоединитесь к игре.</span>' +
+              '<span class="hint">Если вы уже в игре — введите имя, под которым записывались.</span>' +
             '</div>' +
             '<div class="form-actions">' +
               '<button class="btn btn-lg" type="submit">' + icons.gift + 'Войти в игру</button>' +
@@ -446,42 +460,13 @@
             '<span style="color:#8B6A55">PIN хранится только в виде хэша.</span></div>' +
         '</div>' +
       '</div></main>' +
-      '<footer class="footer"><div class="shell"><p>Анонимность: никто, включая организатора, не видит общую таблицу пар.</p></div></footer>';
+      '<footer class="footer"><div class="shell"><p>Список участников, количество и пары видит только организатор. Участники видят только своё меню и свой заказ.</p></div></footer>';
 
     bindLandingChrome();
 
     var form = document.getElementById('join-form');
     var nameInput = document.getElementById('j-name');
     var pinInput = document.getElementById('j-pin');
-    var hint = document.getElementById('join-hint');
-    var chips = Array.prototype.slice.call(document.querySelectorAll('.name-chip'));
-    var existing = game.participants.map(function (n) { return n.toLowerCase(); });
-
-    function syncChips() {
-      var value = nameInput.value.trim().toLowerCase();
-      chips.forEach(function (chip) {
-        chip.classList.toggle('active', chip.getAttribute('data-name').toLowerCase() === value);
-      });
-      if (!hint) return;
-      if (existing.indexOf(value) !== -1 && value) {
-        hint.textContent = 'Это имя уже в игре — введите свой PIN.';
-      } else if (game.drawn) {
-        hint.textContent = 'Жребий брошен: новое имя добавить нельзя.';
-      } else if (game.seats_left <= 0) {
-        hint.textContent = 'Мест нет: войти можно только под своим именем.';
-      } else {
-        hint.textContent = 'Новое имя — вы присоединитесь к игре.';
-      }
-    }
-
-    nameInput.addEventListener('input', syncChips);
-    chips.forEach(function (chip) {
-      chip.addEventListener('click', function () {
-        nameInput.value = chip.getAttribute('data-name');
-        syncChips();
-        pinInput.focus();
-      });
-    });
 
     pinInput.addEventListener('input', function () {
       pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 4);
@@ -540,6 +525,8 @@
 
     var game = state.game;
     var me = state.me;
+    var isOrg = me.is_organizer;
+    var isPlayer = me.is_player !== false;
     var unread = state.chats.unread_target + state.chats.unread_santa;
     var inviteOrigin = location.origin;
     if (state.lan_origin && /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname)) {
@@ -550,14 +537,21 @@
     var inviteUrl = inviteOrigin + dir + skip + '#/join/' + state.invite_token;
 
     var orderBlock = '';
-    if (game.drawn) {
+    if (game.drawn && isPlayer) {
       orderBlock =
         '<div class="order-cta"><div>' +
           '<div class="eyebrow">' + icons.gift + 'Жребий брошен</div>' +
           '<h2>Ваш заказ готов</h2>' +
           '<p>' + (state.order.opened ? 'Загляните в меню подопечного — подарок ждёт идеи.' : 'Сейчас узнаете, кому дарите подарок, и увидите его меню желаний.') + '</p>' +
         '</div><a class="btn btn-orange" href="#/g/' + token + '/order">Открыть заказ' + icons.arrow + '</a></div>';
-    } else {
+    } else if (game.drawn && isOrg) {
+      orderBlock =
+        '<div class="order-cta"><div>' +
+          '<div class="eyebrow">' + icons.gift + 'Жребий брошен</div>' +
+          '<h2>Пары готовы</h2>' +
+          '<p>Вы видите пары как организатор. Не раскрывайте их участникам.</p>' +
+        '</div><button class="btn btn-orange" type="button" data-scroll-pairs>Посмотреть пары' + icons.arrow + '</button></div>';
+    } else if (isOrg) {
       var percent = Math.min(100, Math.round(game.count / Math.max(1, game.min) * 100));
       orderBlock =
         '<div class="progress-wrap">' +
@@ -567,6 +561,11 @@
           '<div class="progress-hint">' + (game.count < game.min
             ? 'Ещё ' + (game.min - game.count) + ' — и жребий можно бросать.'
             : 'Жребий бросит организатор, когда все соберутся.') + '</div>' +
+        '</div>';
+    } else {
+      orderBlock =
+        '<div class="progress-wrap">' +
+          '<div class="progress-hint">Ждём жеребьёвку. Организатор бросит жребий, когда все соберутся.</div>' +
         '</div>';
     }
 
@@ -583,24 +582,47 @@
         '</div>';
     }
 
-    var items = state.wishlist;
-    var grid;
-    if (items.length) {
-      grid = '<div class="wishlist-grid">' + items.map(function (item) {
-        return menuCard(item, true);
-      }).join('') + (items.length < state.max_wishlist
-        ? '<button class="menu-card add-card" type="button" data-add-item><span class="plus">' + icons.plus + '</span><span>Добавить<br>позицию</span></button>'
-        : '') + '</div>';
+    var items = isPlayer ? state.wishlist : [];
+    var grid = '';
+    if (isPlayer) {
+      if (items.length) {
+        grid = '<div class="wishlist-grid">' + items.map(function (item) {
+          return menuCard(item, true);
+        }).join('') + (items.length < state.max_wishlist
+          ? '<button class="menu-card add-card" type="button" data-add-item><span class="plus">' + icons.plus + '</span><span>Добавить<br>позицию</span></button>'
+          : '') + '</div>';
+      } else {
+        grid =
+          '<div class="empty-state"><div class="empty-art">' + icons.gift + '</div>' +
+          '<h3>Меню пока пустое</h3><p>Добавьте до 10 желаний с фото, ценой и ссылкой. Санта увидит меню после жеребьёвки.</p>' +
+          '<button class="btn btn-orange btn-sm" type="button" data-add-item>' + icons.plus + 'Собрать вишлист</button></div>';
+      }
+    }
+
+    var wishlistSection;
+    if (isPlayer) {
+      wishlistSection =
+        '<section class="panel" id="wishlist">' +
+          '<div class="panel-head"><div><h2 class="panel-title">Меню желаний</h2>' +
+            '<p class="panel-sub">' + items.length + ' ' + plural(items.length, ['позиция', 'позиции', 'позиций']) + ' из ' + state.max_wishlist + '. ' +
+            (game.drawn ? 'Меню можно править и после жребия.' : 'Санта увидит его после жеребьёвки.') + '</p></div>' +
+            (items.length && items.length < state.max_wishlist
+              ? '<button class="btn btn-orange btn-sm" type="button" data-add-item>' + icons.plus + 'Добавить</button>'
+              : '') +
+          '</div>' + grid +
+          '<div class="wishlist-foot"><span>Фото, цена и ссылка — как в меню.</span><span>' + items.length + ' / ' + state.max_wishlist + '</span></div>' +
+        '</section>';
     } else {
-      grid =
-        '<div class="empty-state"><div class="empty-art">' + icons.gift + '</div>' +
-        '<h3>Меню пока пустое</h3><p>Добавьте до 10 желаний с фото, ценой и ссылкой. Санта увидит меню после жеребьёвки.</p>' +
-        '<button class="btn btn-orange btn-sm" type="button" data-add-item>' + icons.plus + 'Собрать вишлист</button></div>';
+      wishlistSection =
+        '<section class="panel org-only-note">' +
+          '<div class="panel-head"><div><h2 class="panel-title">Вы — только организатор</h2>' +
+            '<p class="panel-sub">Вы управляете игрой и видите пары, но не получаете подарок и не участвуете в жеребьёвке. Меню желаний, заказ и чаты недоступны.</p></div></div>' +
+        '</section>';
     }
 
     var players = state.participants.map(function (p) {
       var kebab = '';
-      if (me.is_organizer && !p.is_me && !game.drawn) {
+      if (isOrg && !p.is_me && !game.drawn) {
         kebab = '<button class="kebab" type="button" data-player-id="' + p.id + '" data-player-name="' + esc(p.name) + '" aria-label="Действия: ' + esc(p.name) + '">' + icons.dots + '</button>';
       }
       return '<div class="player-row">' +
@@ -612,8 +634,30 @@
         kebab + '</div>';
     }).join('');
 
+    var playersSection = '';
+    if (isOrg) {
+      playersSection =
+        '<section class="panel players-panel" id="players">' +
+          '<div class="panel-head"><div><h2 class="panel-title">Кто в игре</h2>' +
+            '<p class="panel-sub">' + game.count + ' из ' + game.limit + '. Список виден только организатору.</p></div></div>' +
+          '<div class="players">' + (players || '<p class="hint">Пока никто не присоединился. Отправьте ссылку-приглашение.</p>') + '</div>' +
+        '</section>';
+    }
+
+    var manual = state.manual_pairs || [];
+    var finalPairs = state.pairs || [];
+    var namesById = {};
+    state.participants.forEach(function (p) { namesById[String(p.id)] = p.name; });
+    var pairRows = finalPairs.map(function (pair) {
+      return '<div class="pair-row">' +
+        '<span class="pair-person">' + esc(namesById[String(pair.santa_id)] || '—') + '</span>' +
+        '<span class="pair-arrow">' + icons.arrow + '</span>' +
+        '<span class="pair-person">' + esc(namesById[String(pair.target_id)] || '—') + '</span>' +
+        '</div>';
+    }).join('');
+
     var orgPanel = '';
-    if (me.is_organizer) {
+    if (isOrg) {
       var drawButton;
       var drawNote;
       if (!game.drawn) {
@@ -625,37 +669,70 @@
       } else if (!game.any_revealed) {
         drawButton = '<button class="draw-btn" type="button" data-draw data-redraw="1">' +
           icons.flame + 'Перебросить жребий</button>';
-        drawNote = 'Переброс доступен, пока никто не открыл свой заказ. После первого просмотра пары зафиксируются.';
+        drawNote = 'Переброс доступен, пока никто не открыл свой заказ. Ручные назначения сохранятся.';
       } else {
         drawButton = '';
         drawNote = 'Жребий зафиксирован: участники уже открыли заказы, пары поменять нельзя.';
       }
 
+      var manualSummary = '';
+      if (!game.drawn) {
+        manualSummary =
+          '<div class="manual-summary">' +
+            (manual.length
+              ? 'Ручных назначений: <b>' + manual.length + '</b>. Остальные пары — случайно.'
+              : 'Все пары распределятся случайно.') +
+          '</div>' +
+          '<button class="btn btn-ghost btn-sm btn-block" type="button" data-manual-pairs style="margin-bottom:12px">' +
+            icons.mask + 'Настроить пары</button>';
+      }
+
+      var pairsBlock = '';
+      if (game.drawn) {
+        pairsBlock =
+          '<div class="pairs-block">' +
+            '<div class="pairs-title">Пары</div>' +
+            '<p class="pairs-note">Видно только вам. Не раскрывайте участникам.</p>' +
+            '<div class="pair-list">' + (pairRows || '<p class="hint">Пары пока не заданы.</p>') + '</div>' +
+          '</div>';
+      }
+
       orgPanel =
-        '<section class="panel org-panel">' +
+        '<section class="panel org-panel" id="org-panel">' +
           '<h2 class="panel-title">' + icons.flame + 'Панель организатора</h2>' +
-          '<p class="panel-sub">Вы знаете только своего подопечного — как и все остальные.</p>' +
+          '<p class="panel-sub">' +
+            (isPlayer
+              ? 'Вы тоже участвуете. Список участников и пары видите только вы.'
+              : 'Вы только организатор, в обмене не участвуете. Список участников и пары видите только вы.') +
+          '</p>' +
           (!game.drawn ? '<button class="btn btn-ghost btn-sm btn-block" type="button" data-edit-game style="margin:14px 0">' + icons.pencil + 'Изменить игру</button>' : '') +
+          manualSummary +
           drawButton +
           '<p class="draw-note">' + drawNote + '</p>' +
+          pairsBlock +
         '</section>';
     }
 
-    var chatLinks = '';
-    if (state.chats.available) {
-      chatLinks =
-        '<a class="chat-link" href="#/g/' + token + '/chats/target">' +
-          '<div class="avatar cream">' + icons.mask + '</div>' +
-          '<div class="cl-text"><div class="cl-name">Мой подопечный</div><div class="cl-sub">Написать анонимно</div></div>' +
-          (state.chats.unread_target ? '<span class="unread">' + state.chats.unread_target + '</span>' : '') +
-          '<span class="arrow">' + icons.arrow + '</span></a>' +
-        '<a class="chat-link" href="#/g/' + token + '/chats/santa">' +
-          '<div class="avatar brown">' + icons.mask + '</div>' +
-          '<div class="cl-text"><div class="cl-name">Мой Санта</div><div class="cl-sub">Имя отправителя скрыто</div></div>' +
-          (state.chats.unread_santa ? '<span class="unread">' + state.chats.unread_santa + '</span>' : '') +
-          '<span class="arrow">' + icons.arrow + '</span></a>';
-    } else {
-      chatLinks = '<p class="hint">Чаты откроются после жребия: у каждого будет два диалога — с подопечным и с Сантой.</p>';
+    var chatPanel = '';
+    if (isPlayer) {
+      var chatLinks = '';
+      if (state.chats.available) {
+        chatLinks =
+          '<a class="chat-link" href="#/g/' + token + '/chats/target">' +
+            '<div class="avatar cream">' + icons.mask + '</div>' +
+            '<div class="cl-text"><div class="cl-name">Мой подопечный</div><div class="cl-sub">Написать анонимно</div></div>' +
+            (state.chats.unread_target ? '<span class="unread">' + state.chats.unread_target + '</span>' : '') +
+            '<span class="arrow">' + icons.arrow + '</span></a>' +
+          '<a class="chat-link" href="#/g/' + token + '/chats/santa">' +
+            '<div class="avatar brown">' + icons.mask + '</div>' +
+            '<div class="cl-text"><div class="cl-name">Мой Санта</div><div class="cl-sub">Имя отправителя скрыто</div></div>' +
+            (state.chats.unread_santa ? '<span class="unread">' + state.chats.unread_santa + '</span>' : '') +
+            '<span class="arrow">' + icons.arrow + '</span></a>';
+      } else {
+        chatLinks = '<p class="hint">Чаты откроются после жребия: у каждого будет два диалога — с подопечным и с Сантой.</p>';
+      }
+      chatPanel = '<section class="panel side-panel chats-panel"><h2 class="panel-title">Чаты</h2>' +
+        '<div style="margin-top:8px">' + chatLinks + '</div></section>';
     }
 
     root.innerHTML = topbarGame(token, me.name) +
@@ -666,42 +743,29 @@
               '<div><div class="eyebrow"><span class="dot"></span>Игра</div><h1 class="game-title">' + esc(game.title) + '</h1></div>' +
               '<span class="status-chip ' + (game.drawn ? 'drawn' : '') + '">' + (game.drawn ? 'Жребий брошен' : 'Набор идёт') + '</span>' +
             '</div>' +
-            '<div class="chips">' + gameChips(game) + '</div>' +
+            '<div class="chips">' + gameChips(game, isOrg) + '</div>' +
             inviteBlock +
             orderBlock +
           '</section>' +
 
-          '<section class="panel" id="wishlist">' +
-            '<div class="panel-head"><div><h2 class="panel-title">Меню желаний</h2>' +
-              '<p class="panel-sub">' + items.length + ' ' + plural(items.length, ['позиция', 'позиции', 'позиций']) + ' из ' + state.max_wishlist + '. ' +
-              (game.drawn ? 'Меню можно править и после жребия.' : 'Санта увидит его после жеребьёвки.') + '</p></div>' +
-              (items.length && items.length < state.max_wishlist
-                ? '<button class="btn btn-orange btn-sm" type="button" data-add-item>' + icons.plus + 'Добавить</button>'
-                : '') +
-            '</div>' + grid +
-            '<div class="wishlist-foot"><span>Фото, цена и ссылка — как в меню.</span><span>' + items.length + ' / ' + state.max_wishlist + '</span></div>' +
-          '</section>' +
-
-          '<section class="panel players-panel">' +
-            '<div class="panel-head"><div><h2 class="panel-title">Кто в игре</h2>' +
-              '<p class="panel-sub">' + game.count + ' из ' + game.limit + ' участников. Видно имена и количество позиций.</p></div></div>' +
-            '<div class="players">' + players + '</div>' +
-          '</section>' +
+          wishlistSection +
+          playersSection +
         '</div>' +
 
         '<aside class="col-side">' +
           orgPanel +
-          '<section class="panel side-panel chats-panel"><h2 class="panel-title">Чаты</h2><div style="margin-top:8px">' + chatLinks + '</div></section>' +
+          chatPanel +
           '<section class="panel side-panel rules-panel"><h2 class="panel-title">Правила</h2>' +
             '<ul class="rules">' +
+              '<li>Список участников, количество и пары видит <b>только организатор</b>.</li>' +
               '<li>Каждый дарит <b>одному</b> и получает от <b>одного</b>.</li>' +
               '<li>Себя вытянуть нельзя — пары строит сервер.</li>' +
-              '<li>Имя Санты не раскрывается нигде.</li>' +
+              '<li>Имя Санты участникам не раскрывается.</li>' +
               '<li>Жребий фиксируется после первого просмотра заказа.</li>' +
             '</ul></section>' +
         '</aside>' +
       '</div></main>' +
-      bottomNav(token, 'home', unread);
+      bottomNav(token, 'home', unread, { organizerOnly: isOrg && !isPlayer });
 
     bindHome(token, state, inviteUrl);
   }
@@ -783,6 +847,24 @@
 
     var editGame = document.querySelector('[data-edit-game]');
     if (editGame) editGame.addEventListener('click', function () { openEditGame(token, state.game); });
+
+    document.querySelectorAll('[data-manual-pairs]').forEach(function (btn) {
+      btn.addEventListener('click', function () { openManualPairs(token, state); });
+    });
+
+    document.querySelectorAll('[data-scroll-pairs]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = document.getElementById('org-panel');
+        if (target) target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+      });
+    });
+
+    document.querySelectorAll('[data-scroll-players]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = document.getElementById('players');
+        if (target) target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+      });
+    });
 
     var draw = document.querySelector('[data-draw]');
     if (draw) {
@@ -978,6 +1060,87 @@
 
   /* ------------------------------------------------------------ organizer */
 
+  function openManualPairs(token, state) {
+    var players = state.participants || [];
+    if (players.length < 2) {
+      toast('Для ручных пар нужно хотя бы два участника.');
+      return;
+    }
+    var manual = {};
+    (state.manual_pairs || []).forEach(function (pair) {
+      manual[String(pair.santa_id)] = String(pair.target_id);
+    });
+
+    var rows = players.map(function (p) {
+      var options = players.filter(function (t) { return String(t.id) !== String(p.id); }).map(function (t) {
+        var selected = manual[String(p.id)] === String(t.id) ? ' selected' : '';
+        return '<option value="' + esc(t.id) + '"' + selected + '>' + esc(t.name) + '</option>';
+      }).join('');
+      return '<div class="pair-edit-row">' +
+        '<div class="pair-edit-name">' + avatar(p.name, p.is_me ? 'red' : '') + '<span>' + esc(p.name) + '</span></div>' +
+        '<select class="input pair-select" data-santa-id="' + esc(p.id) + '" aria-label="Кому дарит ' + esc(p.name) + '">' +
+          '<option value="">— случайно —</option>' + options +
+        '</select></div>';
+    }).join('');
+
+    Ui.openModal({
+      title: 'Настроить пары',
+      sub: 'Выберите получателя для некоторых участников. Остальные пары распределятся случайно.',
+      wide: true,
+      body:
+        '<div class="form-alert" id="pair-alert" role="alert"></div>' +
+        '<p class="hint" style="margin-bottom:10px">Себя выбрать нельзя. Один участник может получать подарок только от одного Санты. ' +
+          'Ручные назначения сохраняются и при перебросе жребия.</p>' +
+        '<div class="pair-edit-list">' + rows + '</div>',
+      footer:
+        '<div class="modal-actions">' +
+          '<button class="btn btn-ghost" type="button" data-cancel>Отмена</button>' +
+          '<button class="btn" type="button" data-save>Сохранить назначения</button>' +
+        '</div>',
+      onMount: function (card, close) {
+        var alertEl = card.querySelector('#pair-alert');
+        var save = card.querySelector('[data-save]');
+        card.querySelector('[data-cancel]').addEventListener('click', close);
+
+        function showError(message) {
+          alertEl.textContent = message;
+          alertEl.classList.add('show');
+          alertEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest' });
+        }
+
+        save.addEventListener('click', async function () {
+          alertEl.classList.remove('show');
+          var selects = Array.prototype.slice.call(card.querySelectorAll('.pair-select'));
+          var assignments = [];
+          var usedTargets = {};
+          for (var i = 0; i < selects.length; i++) {
+            var value = selects[i].value;
+            if (!value) continue;
+            if (usedTargets[value]) {
+              showError('Один и тот же получатель выбран дважды. У каждого Санты должен быть свой подопечный.');
+              return;
+            }
+            usedTargets[value] = true;
+            assignments.push({
+              santa_id: selects[i].getAttribute('data-santa-id'),
+              target_id: value
+            });
+          }
+          Ui.setBusy(save, true, 'Сохраняем…');
+          try {
+            await Api.savePairs(token, assignments);
+            close();
+            toast('Назначения сохранены', 'success');
+            render();
+          } catch (err) {
+            showError(err.message);
+            Ui.setBusy(save, false);
+          }
+        });
+      }
+    });
+  }
+
   function openEditGame(token, game) {
     Ui.openModal({
       title: 'Изменить игру',
@@ -1108,11 +1271,15 @@
   }
 
   async function runDraw(token, state, redraw) {
-    var names = state.participants.map(function (p) { return p.name; }).join(', ');
+    var manualCount = (state.manual_pairs || []).length;
+    var manualText = manualCount
+      ? ' Ручных назначений: ' + manualCount + '; остальные пары — случайно.'
+      : ' Все пары распределятся случайно.';
     var ok = await Ui.confirm({
       title: redraw ? 'Перебросить жребий?' : 'Бросить жребий?',
-      sub: redraw ? 'Прежние пары удалятся.' : 'После жребия новых участников добавить нельзя.',
-      text: 'В игре ' + state.participants.length + ': ' + names + '. Все готовы? Пары нельзя будет поменять после того, как кто-то откроет свой заказ.',
+      sub: redraw ? 'Прежние пары удалятся. Ручные назначения сохранятся.' : 'После жребия новых участников добавить нельзя.',
+      text: 'Участников: ' + state.participants.length + '.' + manualText +
+        ' Все готовы? Пары нельзя будет поменять после того, как кто-то откроет свой заказ.',
       confirm: redraw ? 'Перебросить' : 'Бросить жребий',
       cancel: 'Ещё подождать'
     });
@@ -1128,7 +1295,9 @@
       return;
     }
     var wait = Math.max(0, 1700 - (Date.now() - started));
-    setTimeout(function () { drawSuccess(token, state.participants.length); }, wait);
+    setTimeout(function () {
+      drawSuccess(token, state.participants.length, state.me.is_player !== false);
+    }, wait);
   }
 
   function showDrawOverlay(redraw) {
@@ -1145,18 +1314,32 @@
     document.body.style.overflow = 'hidden';
   }
 
-  function drawSuccess(token, count) {
+  function drawSuccess(token, count, isPlayer) {
     var card = document.getElementById('draw-card');
     if (!card) return;
+    var primary = isPlayer
+      ? '<a class="btn" href="#/g/' + token + '/order" data-close-overlay>' + icons.gift + 'Смотреть мой заказ</a>'
+      : '<button class="btn" type="button" data-show-pairs>' + icons.mask + 'Посмотреть пары</button>';
     card.innerHTML =
       '<div class="success-badge">' + icons.check + '</div>' +
       '<h2>Жребий брошен!</h2>' +
       '<p>' + count + ' ' + plural(count, ['участник получил', 'участника получили', 'участников получили']) + ' по одному подопечному. Никто не вытянул себя.</p>' +
-      '<div class="overlay-actions">' +
-        '<a class="btn" href="#/g/' + token + '/order" data-close-overlay>' + icons.gift + 'Смотреть мой заказ</a>' +
+      '<div class="overlay-actions">' + primary +
         '<button class="btn btn-ghost" type="button" data-stay>Остаться на главной</button>' +
       '</div>';
-    card.querySelector('[data-close-overlay]').addEventListener('click', closeOverlay);
+    var closeLink = card.querySelector('[data-close-overlay]');
+    if (closeLink) closeLink.addEventListener('click', closeOverlay);
+    var pairsBtn = card.querySelector('[data-show-pairs]');
+    if (pairsBtn) {
+      pairsBtn.addEventListener('click', function () {
+        closeOverlay();
+        render();
+        setTimeout(function () {
+          var target = document.getElementById('org-panel');
+          if (target) target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+        }, 180);
+      });
+    }
     card.querySelector('[data-stay]').addEventListener('click', function () {
       closeOverlay();
       render();

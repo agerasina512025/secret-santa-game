@@ -537,6 +537,56 @@ textarea.input { min-height: 96px; resize: vertical; }
 
 .form-actions .btn { flex: 1; min-width: 200px; }
 
+.role-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.role-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 66px;
+  padding: 11px 12px;
+  border: 2px solid var(--line-strong);
+  border-radius: 16px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.role-card input {
+  margin: 3px 0 0;
+  accent-color: var(--red);
+  flex: 0 0 auto;
+}
+
+.role-card:has(input:checked) {
+  border-color: var(--orange);
+  background: #FFF4E6;
+  box-shadow: 0 0 0 3px rgba(255, 135, 50, 0.16);
+}
+
+.role-body b {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.2;
+  color: var(--brown);
+}
+
+.role-body span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+@media (max-width: 480px) {
+  .role-grid { grid-template-columns: 1fr; }
+}
+
 /* ---------------------------------------------------------- steps */
 
 .steps-section {
@@ -1301,6 +1351,108 @@ button.menu-card { cursor: pointer; font: inherit; color: inherit; }
 
 .org-panel { background: linear-gradient(170deg, #FFF9F1, #FFE9D2); }
 
+.org-only-note {
+  background: linear-gradient(160deg, #FFF8EE 0%, #FBE7CF 100%);
+}
+
+.manual-summary {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--brown-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.pairs-block {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 2px dashed var(--line);
+}
+
+.pairs-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 3px;
+}
+
+.pairs-note {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.pair-list { display: flex; flex-direction: column; gap: 6px; }
+
+.pair-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 8px 10px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  font-size: 12.5px;
+}
+
+.pair-person {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.pair-person:last-child { text-align: right; }
+.pair-arrow { display: flex; flex: 0 0 auto; color: var(--orange); }
+.pair-arrow svg { width: 16px; height: 16px; }
+
+.pair-edit-list { display: flex; flex-direction: column; gap: 8px; }
+
+.pair-edit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1.5px dashed var(--line);
+}
+
+.pair-edit-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.pair-edit-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.pair-edit-name .avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+  border-width: 1.5px;
+  box-shadow: none;
+}
+
+.pair-edit-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pair-select { min-height: 44px; font-size: 13px; }
+
+@media (max-width: 520px) {
+  .pair-edit-row { grid-template-columns: 1fr; gap: 6px; }
+}
+
 .org-panel .panel-title {
   display: flex;
   align-items: center;
@@ -1779,6 +1931,13 @@ button.menu-card { cursor: pointer; font: inherit; color: inherit; }
   padding: 0 8px;
 }
 
+button.nav-item {
+  background: none;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .nav-item {
   display: flex;
   flex-direction: column;
@@ -2212,6 +2371,7 @@ button.menu-card { cursor: pointer; font: inherit; color: inherit; }
   .game-hero { order: 1; }
   .org-panel { order: 2; }
   #wishlist { order: 3; }
+  .org-only-note { order: 3; }
   .players-panel { order: 4; }
   .chats-panel { order: 5; }
   .rules-panel { order: 6; }
