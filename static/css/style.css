@@ -1572,18 +1572,6 @@ button.menu-card { cursor: pointer; font: inherit; color: inherit; }
   flex: 0 0 auto;
 }
 
-.rules {
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: var(--brown-soft);
-  margin: 0;
-  padding-left: 18px;
-}
-
-.rules li { margin-bottom: 6px; }
-.rules li:last-child { margin-bottom: 0; }
-.rules b { color: var(--brown); }
-
 /* ---------------------------------------------------------- order */
 
 .order-shell {
@@ -2374,7 +2362,6 @@ button.nav-item {
   .org-only-note { order: 3; }
   .players-panel { order: 4; }
   .chats-panel { order: 5; }
-  .rules-panel { order: 6; }
   .game-shell { padding-bottom: 40px; }
 }
 

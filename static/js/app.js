@@ -459,8 +459,7 @@
           '<div class="join-note">Забыли PIN? До жеребьёвки организатор может задать вам новый и передать его лично. После жеребьёвки сброс PIN недоступен. ' +
             '<span style="color:#8B6A55">PIN хранится только в виде хэша.</span></div>' +
         '</div>' +
-      '</div></main>' +
-      '<footer class="footer"><div class="shell"><p>Список участников, количество и пары видит только организатор. Участники видят только своё меню и свой заказ.</p></div></footer>';
+      '</div></main>';
 
     bindLandingChrome();
 
@@ -549,7 +548,7 @@
         '<div class="order-cta"><div>' +
           '<div class="eyebrow">' + icons.gift + 'Жребий брошен</div>' +
           '<h2>Пары готовы</h2>' +
-          '<p>Вы видите пары как организатор. Не раскрывайте их участникам.</p>' +
+          '<p>Не раскрывайте пары участникам.</p>' +
         '</div><button class="btn btn-orange" type="button" data-scroll-pairs>Посмотреть пары' + icons.arrow + '</button></div>';
     } else if (isOrg) {
       var percent = Math.min(100, Math.round(game.count / Math.max(1, game.min) * 100));
@@ -616,7 +615,7 @@
       wishlistSection =
         '<section class="panel org-only-note">' +
           '<div class="panel-head"><div><h2 class="panel-title">Вы — только организатор</h2>' +
-            '<p class="panel-sub">Вы управляете игрой и видите пары, но не получаете подарок и не участвуете в жеребьёвке. Меню желаний, заказ и чаты недоступны.</p></div></div>' +
+            '<p class="panel-sub">Вы управляете игрой, но не получаете подарок и не участвуете в жеребьёвке. Меню желаний, заказ и чаты недоступны.</p></div></div>' +
         '</section>';
     }
 
@@ -692,7 +691,7 @@
         pairsBlock =
           '<div class="pairs-block">' +
             '<div class="pairs-title">Пары</div>' +
-            '<p class="pairs-note">Видно только вам. Не раскрывайте участникам.</p>' +
+            '<p class="pairs-note">Не раскрывайте участникам.</p>' +
             '<div class="pair-list">' + (pairRows || '<p class="hint">Пары пока не заданы.</p>') + '</div>' +
           '</div>';
       }
@@ -702,8 +701,8 @@
           '<h2 class="panel-title">' + icons.flame + 'Панель организатора</h2>' +
           '<p class="panel-sub">' +
             (isPlayer
-              ? 'Вы тоже участвуете. Список участников и пары видите только вы.'
-              : 'Вы только организатор, в обмене не участвуете. Список участников и пары видите только вы.') +
+              ? 'Вы тоже участвуете. Список участников видите только вы.'
+              : 'Вы только организатор, в обмене не участвуете. Список участников видите только вы.') +
           '</p>' +
           (!game.drawn ? '<button class="btn btn-ghost btn-sm btn-block" type="button" data-edit-game style="margin:14px 0">' + icons.pencil + 'Изменить игру</button>' : '') +
           manualSummary +
@@ -755,14 +754,6 @@
         '<aside class="col-side">' +
           orgPanel +
           chatPanel +
-          '<section class="panel side-panel rules-panel"><h2 class="panel-title">Правила</h2>' +
-            '<ul class="rules">' +
-              '<li>Список участников, количество и пары видит <b>только организатор</b>.</li>' +
-              '<li>Каждый дарит <b>одному</b> и получает от <b>одного</b>.</li>' +
-              '<li>Себя вытянуть нельзя — пары строит сервер.</li>' +
-              '<li>Имя Санты участникам не раскрывается.</li>' +
-              '<li>Жребий фиксируется после первого просмотра заказа.</li>' +
-            '</ul></section>' +
         '</aside>' +
       '</div></main>' +
       bottomNav(token, 'home', unread, { organizerOnly: isOrg && !isPlayer });
