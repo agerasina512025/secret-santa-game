@@ -1138,6 +1138,7 @@ button.menu-card { cursor: pointer; font: inherit; color: inherit; }
 }
 
 .card-tools .icon-btn svg { width: 15px; height: 15px; }
+.card-tools .icon-btn[data-del-item] { color: var(--red-deep); }
 
 .add-card {
   align-items: center;

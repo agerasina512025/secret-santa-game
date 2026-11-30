@@ -709,7 +709,8 @@
   function menuCard(item, editable) {
     var tools = editable
       ? '<div class="card-tools">' +
-          '<button class="icon-btn" type="button" data-item-menu="' + item.id + '" aria-label="Действия с позицией">' + icons.dots + '</button>' +
+          '<button class="icon-btn" type="button" data-edit-item="' + item.id + '" aria-label="Изменить позицию">' + icons.pencil + '</button>' +
+          '<button class="icon-btn" type="button" data-del-item="' + item.id + '" aria-label="Удалить позицию">' + icons.trash + '</button>' +
         '</div>'
       : '';
     var photo = item.photo
@@ -760,17 +761,23 @@
       btn.addEventListener('click', function () { openItemModal(token, null); });
     });
 
-    document.querySelectorAll('[data-item-menu]').forEach(function (btn) {
+    document.querySelectorAll('[data-edit-item]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var id = Number(btn.getAttribute('data-item-menu'));
-        var item = state.wishlist.find(function (i) { return i.id === id; });
-        if (item) openItemActions(token, item);
+        var id = btn.getAttribute('data-edit-item');
+        var item = state.wishlist.find(function (i) { return String(i.id) === id; });
+        if (item) openItemModal(token, item);
+      });
+    });
+
+    document.querySelectorAll('[data-del-item]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        removeItem(token, btn.getAttribute('data-del-item'));
       });
     });
 
     document.querySelectorAll('[data-player-id]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        openPlayerActions(token, Number(btn.getAttribute('data-player-id')), btn.getAttribute('data-player-name'));
+        openPlayerActions(token, btn.getAttribute('data-player-id'), btn.getAttribute('data-player-name'));
       });
     });
 
@@ -949,27 +956,6 @@
       }
     });
     return modal;
-  }
-
-  function openItemActions(token, item) {
-    Ui.openModal({
-      title: item.title,
-      sub: 'Позиция в вашем меню желаний',
-      body: '<div class="overlay-actions">' +
-        '<button class="btn btn-ghost" type="button" data-edit>' + icons.pencil + 'Изменить</button>' +
-        '<button class="btn btn-danger" type="button" data-del>' + icons.trash + 'Удалить</button>' +
-      '</div>',
-      onMount: function (card, close) {
-        card.querySelector('[data-edit]').addEventListener('click', function () {
-          close();
-          openItemModal(token, item);
-        });
-        card.querySelector('[data-del]').addEventListener('click', function () {
-          close();
-          removeItem(token, item.id);
-        });
-      }
-    });
   }
 
   async function removeItem(token, id) {
